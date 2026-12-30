@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driving video search</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 24px; color: #1c2126; background: #fff; }
+  h1 { font-size: 1.5rem; margin: 0 0 16px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+  label { display: grid; gap: 4px; font-size: .875rem; }
+  .wide { flex: 1 1 280px; }
+  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #8b949e; border-radius: 6px; background: #fff; color: inherit; }
+  button { background: #14507a; border-color: #14507a; color: #fff; cursor: pointer; }
+  #status { min-height: 1.5em; margin: 16px 0; }
+  #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; padding: 0; list-style: none; }
+  img { width: 100%; display: block; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>Driving video search</h1>
+<form id="sentence">
+  <label class="wide">Describe the scene <input name="q" required maxlength="200" placeholder="cyclist closer than 10 m"></label>
+  <button>Search</button>
+</form>
+<form id="measured">
+  <label>Object
+    <select name="object_class"><option value="">any</option><option>car</option><option>person</option><option>bicycle</option><option>truck</option><option>bus</option><option>motorcycle</option></select>
+  </label>
+  <label>Closer than (m) <input name="max_distance" type="number" min="1" step="any" value="10"></label>
+  <label>TTC below (s) <input name="max_ttc" type="number" min="0.1" step="any"></label>
+  <button>Search by measured values</button>
+</form>
+<p id="status" role="status"></p>
+<ul id="results"></ul>
+<script>
+const status = document.getElementById("status"), list = document.getElementById("results");
+
+async function run(event) {
+  event.preventDefault();
+  const values = new URLSearchParams([...new FormData(event.target)].filter(([, v]) => v !== ""));
+  list.replaceChildren();
+  status.textContent = "Searching…";
+  try {
+    const response = await fetch(`/search/${event.target.id}?${values}`);
+    if (!response.ok) throw new Error(`Search failed (${response.status})`);
+    const { clips, ranker, understood } = await response.json();
+    status.textContent = clips.length ? `${clips.length} clips` : "No clips found";
+    if (understood) {
+      const { text, object_class, max_distance, max_ttc } = understood;
+      const limits = [max_distance && `closer than ${max_distance} m`, max_ttc && `TTC below ${max_ttc} s`].filter(Boolean);
+      if (limits.length) status.textContent += `. Understood as: ${[text && `"${text}"`, `${object_class ?? "any object"} ${limits.join(" and ")}`].filter(Boolean).join(", with ")}`;
+    }
+    if (ranker === "RandomRanker") status.textContent += ". Text search is still guessing at random.";
+    for (const clip of clips) {
+      const item = document.createElement("li"), image = document.createElement("img"), text = document.createElement("div");
+      image.src = `/frames/${clip.frame_id}`;
+      image.alt = `Drive ${clip.drive} at ${clip.time_s.toFixed(1)} s`;
+      text.textContent = `Drive ${clip.drive}, ${clip.start_s.toFixed(1)}–${clip.end_s.toFixed(1)} s` +
+        (clip.metres === undefined ? `, score ${clip.score.toFixed(3)}` : `, ${clip.object_class} at ${clip.metres} m` + (clip.ttc ? `, TTC ${clip.ttc} s` : ""));
+      item.append(image, text);
+      list.append(item);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+document.querySelectorAll("form").forEach(form => form.addEventListener("submit", run));
+</script>
+</body>
+</html>

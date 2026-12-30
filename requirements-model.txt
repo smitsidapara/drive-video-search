@@ -1,0 +1,3 @@
+# Only needed to compute embeddings and search by text.
+# Install PyTorch FIRST (see README), otherwise pip picks the CPU-only build on Windows.
+open_clip_torch
