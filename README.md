@@ -106,3 +106,7 @@ This indexes only the drives in this project's `data/`.
 ## Credits
 
 Data, including the images in the demo: [KITTI Vision Benchmark Suite](https://www.cvlibs.net/datasets/kitti/) (Geiger et al., 2013), CC BY-NC-SA 3.0. Model: [CLIP ViT-B/32 trained on LAION-2B](https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K) through OpenCLIP, MIT.
+
+## License
+
+The code is under [AGPL-3.0](LICENSE). KITTI data and the images made from it stay under the KITTI license above.
