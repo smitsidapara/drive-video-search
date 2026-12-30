@@ -1,5 +1,7 @@
 # Driving Video Search
 
+[![tests](https://github.com/smitsidapara/drive-video-search/actions/workflows/tests.yml/badge.svg)](https://github.com/smitsidapara/drive-video-search/actions/workflows/tests.yml)
+
 Find moments in driving video by describing them ("a cyclist"), by measured values ("TTC below 3 s"), or both in one sentence: "cyclist closer than 10 m".
 
 It builds on [monocular-adas-perception](https://github.com/smitsidapara/monocular-adas-perception), which detected road users in KITTI drives and measured their distance.
@@ -9,10 +11,6 @@ It builds on [monocular-adas-perception](https://github.com/smitsidapara/monocul
 Real results from the app, with tiles switched on. The three searches were chosen as examples, so they do not show how good the search is on average.
 
 ## Results
-
-### Text search
-
-**Not measured yet.** The 20 queries are fixed, but the 83 clips still have to be labelled by hand. `evaluate.py` then compares random guessing, detector labels, CLIP, and CLIP with tiles, and writes `docs/results.md`.
 
 ### Understanding a sentence
 
@@ -24,6 +22,10 @@ Share of 30 test sentences where every field was right:
 | Gemma 4 E4B, running locally | 26 of 30 | 4.6 s |
 
 A difference of three sentences is too small to call the model clearly better, and it is far slower. The app therefore uses the regular expression unless a model is set. The model understood freer wording such as "we would hit the car ahead in under 2 seconds". All errors are listed in [docs/parser_results.md](docs/parser_results.md).
+
+### Text search
+
+The quality of the text search is **not measured yet**. The 20 queries are fixed and the labelling page is ready, but the 83 clips still have to be labelled by hand. `evaluate.py` then compares random guessing, detector labels, CLIP, and CLIP with tiles, and writes `docs/results.md`.
 
 ## How it works
 
@@ -102,6 +104,12 @@ docker run --rm -p 8000:8000 $mounts drive-video-search
 ```
 
 This indexes only the drives in this project's `data/`.
+
+## Related projects
+
+- [lidar-object-detection](https://github.com/smitsidapara/lidar-object-detection): finds objects in LiDAR scans with C++17 and ROS 2
+- [monocular-adas-perception](https://github.com/smitsidapara/monocular-adas-perception): distance and time-to-collision from a single camera
+- [aeb-test-bench](https://github.com/smitsidapara/aeb-test-bench): tests emergency braking with the measured camera errors
 
 ## Credits
 
