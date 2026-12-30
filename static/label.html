@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label clips</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 1242px; margin: 0 auto; padding: 16px 24px; color: #1c2126; background: #fff; }
+  img { width: 100%; aspect-ratio: 1242 / 375; display: block; border-radius: 4px; background: #e6e9ec; }
+  fieldset { border: 0; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 4px 16px; }
+  fieldset label { padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+  fieldset label:has(:checked) { background: #d5e8f5; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid #14507a; border-radius: 6px; background: #fff; color: #14507a; cursor: pointer; }
+  #save { background: #14507a; color: #fff; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #slider { flex: 1 1 200px; }
+</style>
+</head>
+<body>
+<p id="status" role="status">Loading…</p>
+<img id="frame" alt="Current frame of the clip">
+<div class="bar"><button id="play">Pause</button><input id="slider" type="range" min="0" value="0" aria-label="Frame"></div>
+<p>Tick every sentence that is true at any moment of this clip. Unticked means "no match".</p>
+<fieldset id="queries"></fieldset>
+<div class="bar"><button id="back">Back</button><button id="save">Save and next (Enter)</button></div>
+<script>
+const $ = id => document.getElementById(id);
+let queries, clips, at = 0, images = [], playing = true;
+
+function show(frame) { $("slider").value = frame; if (images[frame]?.complete) $("frame").src = images[frame].src; }
+
+function open(index) {
+  at = index;
+  const clip = clips[at];
+  images = clip.frames.map(id => Object.assign(new Image(), { src: `/frames/${id}` }));
+  images[0].onload = () => show(0);
+  $("slider").max = images.length - 1;
+  $("queries").replaceChildren(...queries.map(query => {
+    const label = document.createElement("label"), box = document.createElement("input");
+    box.type = "checkbox"; box.value = query; box.checked = clip.matches.includes(query);
+    label.append(box, " " + query);
+    return label;
+  }));
+  $("status").textContent = `Clip ${at + 1} of ${clips.length}. ${clips.filter(c => c.done).length} done.` + (clip.done ? " This one is saved." : "");
+  $("back").disabled = at === 0;
+}
+
+async function save() {
+  $("save").disabled = true;
+  const clip = clips[at], matches = [...document.querySelectorAll("#queries :checked")].map(box => box.value);
+  try {
+    const response = await fetch(`/api/clips/${clip.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ matches }) });
+    if (!response.ok) throw new Error(`error ${response.status}`);
+    clip.done = true; clip.matches = matches;
+    if (clips.every(c => c.done) && at === clips.length - 1) { open(at); $("status").textContent = "All clips are labelled. Now run evaluate.py."; }
+    else open(Math.min(at + 1, clips.length - 1));
+  } catch (error) { $("status").textContent = `Not saved (${error.message}). Try again.`; }
+  $("save").disabled = false;
+}
+
+setInterval(() => { if (playing && images.length) show((+$("slider").value + 1) % images.length); }, 100);
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; };
+$("slider").oninput = event => { playing = false; $("play").textContent = "Play"; show(+event.target.value); };
+$("save").onclick = save;
+$("back").onclick = () => open(at - 1);
+document.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.repeat && event.target.tagName !== "BUTTON" && !$("save").disabled) save();
+});
+fetch("/api/clips").then(r => r.json()).then(data => {
+  ({ queries, clips } = data);
+  const next = clips.findIndex(c => !c.done);
+  open(next < 0 ? 0 : next);
+}).catch(() => { $("status").textContent = "Could not load the clips."; });
+</script>
+</body>
+</html>
