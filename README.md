@@ -4,6 +4,10 @@ Find moments in driving video by describing them ("a cyclist"), by measured valu
 
 It builds on [monocular-adas-perception](https://github.com/smitsidapara/monocular-adas-perception), which detected road users in KITTI drives and measured their distance.
 
+![Demo: three searches in the app, by description, by description and distance, and by time-to-collision](docs/demo.gif)
+
+Real results from the app, with tiles switched on. The three searches were chosen as examples, so they do not show how good the search is on average.
+
 ## Results
 
 ### Text search
@@ -101,4 +105,4 @@ This indexes only the drives in this project's `data/`.
 
 ## Credits
 
-Data: [KITTI Vision Benchmark Suite](https://www.cvlibs.net/datasets/kitti/) (Geiger et al., 2013), CC BY-NC-SA 3.0. Model: [CLIP ViT-B/32 trained on LAION-2B](https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K) through OpenCLIP, MIT.
+Data, including the images in the demo: [KITTI Vision Benchmark Suite](https://www.cvlibs.net/datasets/kitti/) (Geiger et al., 2013), CC BY-NC-SA 3.0. Model: [CLIP ViT-B/32 trained on LAION-2B](https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K) through OpenCLIP, MIT.
